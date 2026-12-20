@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>깁스 자유에너지 반응 자발성 분석기 | 2605문주하</title>
+<style>
+:root{--navy:#0b1f3a;--blue:#1e6fd9;--teal:#0fa3a3;--bg:#f3f6fb;--card:#fff;--text:#1f2a3c;--muted:#6b7a90;--line:#d5deea;--red:#d64545}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 1400px)/2))}
+header h1{font-size:clamp(21px,3vw,30px);margin:0 0 8px}.author{font-size:14px;font-weight:600;vertical-align:middle;color:#9fd8d8;margin-left:8px;white-space:nowrap}header p{margin:0;color:#9fd8d8;line-height:1.6}
+main{max-width:1400px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 12px #0b1f3a0a}
+h2{font-size:18px;color:var(--navy);margin:0 0 14px}.field{display:grid;grid-template-columns:minmax(135px,1fr) 110px auto;align-items:center;gap:8px;margin:12px 0 3px}
+.field label{font-weight:700}.field input,.probe input{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;font-size:16px;text-align:right}
+.unit{font-weight:700;color:var(--blue);white-space:nowrap}.hint{font-size:12px;color:var(--muted);margin:0 0 8px 2px}
+button{border:0;border-radius:7px;padding:10px 14px;font-weight:700;cursor:pointer;background:#e3eaf5;color:var(--navy);margin:5px 5px 0 0}
+button.primary{background:var(--blue);color:white}button:hover{filter:brightness(.96)}
+#message{white-space:pre-line;color:var(--red);font-size:13px;margin-top:10px}
+#result{border:3px solid #8a97a8;background:#eef2f7;min-height:190px}
+#dg{font-size:clamp(25px,4vw,34px);font-weight:800;color:var(--navy);margin:14px 0}
+#badge{display:inline-block;background:#8a97a8;color:white;padding:9px 15px;border-radius:7px;font-size:17px;font-weight:bold}
+#detail{line-height:1.65;margin:12px 0 4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}.tabs button.active{background:var(--navy);color:white}
+.tabcontent{display:none;line-height:1.75;white-space:pre-line;min-height:180px}.tabcontent.active{display:block}
+.tabcontent h3{font-size:16px;color:var(--navy);margin:18px 0 5px}.mono{background:#eaf2fc;padding:12px;border-radius:7px;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:13px}
+.probe{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.probe input{width:100px}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--teal)}
+canvas{width:100%;height:300px;display:block}
+aside h2{margin-bottom:8px}.concept{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+.concept summary{background:#e3eaf5;color:var(--navy);padding:12px;font-weight:bold;cursor:pointer}
+.concept .inside{padding:12px;line-height:1.65;font-size:14px}
+footer{max-width:1400px;margin:auto;padding:0 18px 24px;color:var(--muted);font-size:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{order:2}.top{grid-template-columns:1fr}}
+@media(max-width:520px){.field{grid-template-columns:1fr 105px auto}.card{padding:14px}header{padding:18px}}
+</style>
+</head>
+<body>
+<header><h1>깁스 자유에너지 반응 자발성 분석기 <span class="author">2605문주하</span></h1><p>ΔG = ΔH − TΔS　|　일정한 온도·압력에서 엔탈피와 엔트로피로 반응의 자발성을 판단합니다.</p></header>
+<main>
+<section>
+<div class="top">
+<div class="card">
+<h2>반응 데이터 입력</h2>
+<div class="field"><label for="dh">엔탈피 변화량 ΔH</label><input id="dh" type="number" step="any" placeholder="-100"><span class="unit">kJ/mol</span></div><p class="hint">발열 반응은 음수(−), 흡열 반응은 양수(+)로 입력합니다.</p>
+<div class="field"><label for="temp">온도 T</label><input id="temp" type="number" step="any" min="0" placeholder="300"><span class="unit">K</span></div><p class="hint">반드시 켈빈(K)으로 입력합니다. 섭씨라면 K = °C + 273.15</p>
+<div class="field"><label for="ds">엔트로피 변화량 ΔS</label><input id="ds" type="number" step="any" placeholder="200"><span class="unit">J/(mol·K)</span></div><p class="hint">ΔS 단위는 kJ가 아니라 J입니다.</p>
+<button class="primary" id="analyze">반응 분석하기</button><button id="example">예시 데이터</button><button id="reset">초기화</button>
+<div id="exampleName" class="note"></div><div id="message" role="status"></div>
+</div>
+<div class="card" id="result"><h2>분석 결과</h2><div id="dg">ΔG = —</div><span id="badge">분석 대기 중</span><p id="detail">값을 입력하고 '반응 분석하기' 버튼을 누르세요.</p><p class="note">※ 자발적은 반응이 빠르게 일어난다는 뜻이 아닙니다. (자발성 ≠ 반응 속도)</p></div>
+</div>
+<div class="card" style="margin-top:14px">
+<div class="tabs"><button class="active" data-tab="calc">계산 과정</button><button data-tab="explain">과학적 설명</button><button data-tab="graph">온도 변화에 따른 분석</button></div>
+<div id="calc" class="tabcontent active">반응 분석하기를 실행하면 계산 과정이 여기에 표시됩니다.</div>
+<div id="explain" class="tabcontent">반응 분석하기를 실행하면 과학적 설명이 여기에 표시됩니다.</div>
+<div id="graph" class="tabcontent">
+<div class="probe"><label for="slider"><b>탐색 온도 T (K)</b></label><input id="slider" type="range" min="1" max="1000" value="300" disabled><input id="probe" type="number" min="1" step="any" value="300" disabled><span class="unit">K</span><button id="apply" disabled>이 온도로 계산</button></div>
+<p id="probeInfo" class="note">먼저 반응 분석하기를 실행하세요.</p><canvas id="chart" width="900" height="320" aria-label="온도에 따른 깁스 자유에너지 그래프"></canvas>
+<p class="note">※ ΔH와 ΔS가 온도에 따라 일정하다고 가정한 학습용 그래프입니다.</p>
+</div>
+</div>
+</section>
+<aside class="card"><h2>화학 개념 학습 공간</h2><p class="note">제목을 누르면 내용이 펼쳐집니다.</p>
+<details class="concept" open><summary>엔탈피 (Enthalpy, H)</summary><div class="inside">
+<p><b>엔탈피</b>: 특정 온도와 압력에서 물질이 가지는 고유한 에너지를 엔탈피라고 하고, 기호 H로 나타낸다.</p>
+<p><b>반응 엔탈피</b>: 각 물질이 가진 엔탈피를 직접 측정할 수는 없지만, 일정한 압력에서 화학 반응이 일어날 때 출입하는 열을 측정하여 반응물과 생성물의 엔탈피 차이를 알 수 있다. 이를 반응 엔탈피(ΔH)라고 하며, 생성물의 엔탈피 합에서 반응물의 엔탈피 합을 뺀 값이다.</p>
+<div class="mono">ΔH = H(생성물) − H(반응물)</div>
+<ul><li>발열 반응: 열 방출, ΔH &lt; 0</li><li>흡열 반응: 열 흡수, ΔH &gt; 0</li></ul>
+</div></details>
+<details class="concept"><summary>엔트로피 (Entropy, S)</summary><div class="inside">
+<p><b>엔트로피</b>: 무질서도를 나타내는 척도로, 기호 S로 표시한다. 엔트로피가 증가하는 것은 질서 있는 상태에서 무질서한 상태가 되는 것을 의미한다.</p>
+<p><b>엔트로피 변화(ΔS)</b>는 최종 상태의 엔트로피에서 초기 상태의 엔트로피를 뺀 값이다.</p>
+<div class="mono">ΔS = S(생성물) − S(반응물)</div>
+<ul><li>ΔS &gt; 0: 엔트로피 증가</li><li>ΔS &lt; 0: 엔트로피 감소</li></ul>
+<p class="note">계산할 때는 ΔH와 ΔS의 단위를 맞추기 위해 ΔS(J)을 1000으로 나누어 kJ 단위로 변환합니다.</p>
+</div></details>
+<details class="concept"><summary>깁스 자유에너지 (Gibbs Free Energy, G)</summary><div class="inside"><p>일정한 온도와 압력에서 반응의 자발적인 진행 방향을 판단하는 기준입니다.</p><div class="mono">ΔG = ΔH − TΔS</div><ul><li>ΔG &lt; 0: 정반응이 열역학적으로 자발적</li><li>ΔG &gt; 0: 정반응은 비자발적</li><li>ΔG = 0: 평형 상태</li></ul><p class="note">자발성은 반응 속도와 다릅니다. 실제 반응 속도는 활성화 에너지 등과 관련됩니다.</p></div></details>
+</aside>
+</main>
+<footer>이 프로그램은 입력한 ΔH와 ΔS로 ΔG의 부호를 판단하는 단순화된 학습용 모델입니다. 일정한 온도·압력 조건을 전제로 하며, 실제 농도·압력 효과와 온도에 따른 ΔH·ΔS 변화를 모두 반영하지는 않습니다.</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const examples = [
+  ["① ΔH<0, ΔS>0 (모든 양의 온도에서 자발적)", -100, 300, 200],
+  ["② ΔH>0, ΔS<0 (모든 양의 온도에서 비자발적)", 100, 300, -200],
+  ["③ ΔH<0, ΔS<0 (낮은 온도에서 자발적)", -100, 300, -200],
+  ["④ ΔH>0, ΔS>0 (높은 온도에서 자발적)", 100, 300, 200]
+];
+let exampleIndex = 0;
+let state = null;
+const fmt = (n, digits=4) => {
+  if (!Number.isFinite(n)) return "계산 범위 초과";
+  return Number(n.toFixed(digits)).toString();
+};
+const clean = n => Object.is(n, -0) ? 0 : n;
+function classify(g, scale) {
+  const tolerance = 1e-10 * Math.max(1, scale);
+  if (Math.abs(g) <= tolerance) return "near";
+  return g < 0 ? "yes" : "no";
+}
+function classifyText(v) {
+  if (v === "yes") return "자발적 (정반응)";
+  if (v === "no") return "비자발적 (정반응)";
+  return "평형에 가까운 상태";
+}
+function transitionInfo(dh, dsKJ) {
+  if (dsKJ === 0) {
+    return {kind:"none", text: dh === 0
+      ? "ΔH와 ΔS가 모두 0이므로 이 단순화된 계산에서는 모든 온도에서 ΔG = 0입니다. 특정한 전환 온도 하나를 정할 수 없습니다."
+      : "ΔS = 0이므로 ΔG = ΔH로 온도에 따라 값이 변하지 않습니다. 양의 전환 온도는 존재하지 않습니다."};
+  }
+  const tc = dh / dsKJ;
+  if (!Number.isFinite(tc)) return {kind:"none", text:"입력값의 범위를 벗어나 전환 온도를 계산할 수 없습니다."};
+  if (tc <= 0) {
+    return {kind:"none", text:"ΔH/ΔS가 0 이하이므로 양의 온도 범위에는 전환 온도가 없습니다. 따라서 0 K보다 높은 온도에서 ΔG의 부호는 바뀌지 않습니다."};
+  }
+  let direction;
+  if (dsKJ > 0) direction = "전환 온도보다 낮을 때는 ΔG > 0으로 정반응이 비자발적이고, 높을 때는 ΔG < 0으로 정반응이 자발적입니다.";
+  else direction = "전환 온도보다 낮을 때는 ΔG < 0으로 정반응이 자발적이고, 높을 때는 ΔG > 0으로 정반응이 비자발적입니다.";
+  return {kind:"positive", value:tc, text:`전환 온도는 약 ${fmt(tc,3)} K입니다. ${direction}`};
+}
+function setMessage(message, isError=false) {
+  $("message").textContent = message;
+  $("message").style.color = isError ? "#d64545" : "#6b7a90";
+}
+function calculate() {
+  const raw = {dh:$("dh").value.trim(), t:$("temp").value.trim(), ds:$("ds").value.trim()};
+  const dh = Number(raw.dh), t = Number(raw.t), ds = Number(raw.ds);
+  const errors = [];
+  if (!raw.dh || !Number.isFinite(dh)) errors.push("ΔH를 올바른 숫자로 입력하세요.");
+  if (!raw.t || !Number.isFinite(t) || t <= 0 || t > 1e9) errors.push("온도는 0 K보다 크고 10억 K 이하의 숫자로 입력하세요.");
+  if (!raw.ds || !Number.isFinite(ds)) errors.push("ΔS를 올바른 숫자로 입력하세요.");
+  if (errors.length) {
+    state = null;
+    ["slider","probe","apply"].forEach(id => $(id).disabled = true);
+    $("dg").textContent = "ΔG = —";
+    $("badge").textContent = "입력값 확인 필요";
+    $("detail").textContent = "입력값을 확인한 뒤 다시 분석하세요.";
+    $("result").style.borderColor = "#8a97a8";
+    $("result").style.background = "#eef2f7";
+    $("badge").style.background = "#8a97a8";
+    $("probeInfo").textContent = "올바른 입력값으로 다시 분석하세요.";
+    draw();
+    setMessage(errors.join(" "), true);
+    return;
+  }
+
+  const dsKJ = ds / 1000;
+  const tds = t * dsKJ;
+  const g = dh - tds;
+  if (![dsKJ, tds, g].every(Number.isFinite)) {
+    state = null;
+    ["slider","probe","apply"].forEach(id => $(id).disabled = true);
+    $("dg").textContent = "ΔG = —";
+    $("badge").textContent = "계산 범위 초과";
+    $("detail").textContent = "입력값의 크기 또는 단위를 확인하세요.";
+    $("probeInfo").textContent = "계산할 수 있는 값으로 다시 분석하세요.";
+    draw();
+    setMessage("입력값이 너무 커 계산할 수 없습니다. 단위와 숫자를 확인하세요.", true);
+    return;
+  }
+  const v = classify(g, Math.max(Math.abs(dh), Math.abs(tds)));
+  const trans = transitionInfo(dh, dsKJ);
+  state = {dh, t, ds, dsKJ, g, trans, probe:t};
+  $("dg").textContent = `ΔG = ${fmt(g,3)} kJ/mol`;
+  $("badge").textContent = classifyText(v);
+  const colors = v === "yes" ? ["#0e9f8e","#e3f6f3"] : v === "no" ? ["#d64545","#fce8e8"] : ["#1e6fd9","#e4eefc"];
+  $("result").style.borderColor = colors[0];
+  $("result").style.background = colors[1];
+  $("badge").style.background = colors[0];
+  $("detail").textContent = v === "yes"
+    ? "ΔG < 0이므로 일정한 온도와 압력에서 정반응이 열역학적으로 자발적입니다."
+    : v === "no"
+      ? "ΔG > 0이므로 정반응은 열역학적으로 비자발적이며, 역반응 방향이 자발적입니다."
+      : "계산된 ΔG가 0에 매우 가까워 평형에 가까운 상태로 판단됩니다. 정확히 ΔG = 0일 때 평형입니다.";
+
+  $("calc").innerHTML = `<h3>[1단계] 입력값과 단위 정리</h3><div class="mono">ΔH = ${fmt(dh)} kJ/mol<br>T = ${fmt(t)} K<br>ΔS = ${fmt(ds)} J/(mol·K) = ${fmt(dsKJ)} kJ/(mol·K) (÷1000)</div><h3>[2단계] 깁스 자유에너지 계산</h3><div class="mono">ΔG = ΔH − TΔS<br>ΔG = ${fmt(dh)} − (${fmt(t)} × ${fmt(dsKJ)})<br>ΔG = ${fmt(g)} kJ/mol</div><h3>[3단계] 부호로 자발성 판단</h3><p>${v === "near" ? "ΔG가 0에 매우 가까움 → 평형에 가까운 상태 (정확히 ΔG=0일 때 평형)" : `ΔG ${g < 0 ? "<" : ">"} 0 → ${v === "yes" ? "정반응 자발적" : "정반응 비자발적"}`}</p><b>최종 결과: ${fmt(g,3)} kJ/mol → ${classifyText(v)}</b>`;
+
+  const enthalpyText = dh < 0 ? "발열 반응으로, 엔탈피 변화는 자발성에 유리한 방향으로 작용합니다." : dh > 0 ? "흡열 반응으로, 엔탈피 변화는 자발성에 불리한 방향으로 작용합니다." : "ΔH = 0이므로 엔탈피 항은 ΔG에 영향을 주지 않습니다.";
+  const entropyText = ds > 0 ? "엔트로피가 증가하며 −TΔS 항은 음수가 되어 ΔG를 낮춥니다." : ds < 0 ? "엔트로피가 감소하며 −TΔS 항은 양수가 되어 ΔG를 높입니다." : "ΔS = 0이므로 −TΔS 항은 0입니다.";
+  const currentPosition = trans.kind === "positive"
+    ? (t < trans.value ? `현재 온도(${fmt(t,2)} K)는 전환 온도보다 낮습니다.` : t > trans.value ? `현재 온도(${fmt(t,2)} K)는 전환 온도보다 높습니다.` : `현재 온도(${fmt(t,2)} K)는 전환 온도와 같습니다.`)
+    : "이 경우에는 양의 전환 온도가 없으므로 온도에 따른 자발성의 전환이 나타나지 않습니다.";
+  $("explain").innerHTML = `<h3>1. 엔탈피의 영향</h3><p>${enthalpyText}</p><h3>2. 엔트로피의 영향</h3><p>${entropyText}</p><h3>3. 두 요인의 합</h3><div class="mono">ΔH 항 = ${fmt(dh)} kJ/mol<br>−TΔS 항 = ${fmt(-tds)} kJ/mol<br>ΔG = ${fmt(g)} kJ/mol</div><h3>4. 온도의 역할</h3><p><b>전환 온도란?</b> 반응이 자발적(ΔG &lt; 0)인지 비자발적(ΔG &gt; 0)인지가 바뀌는 경계 온도입니다. 이때 ΔG = 0이며, ΔH와 ΔS를 같은 에너지 단위로 맞추면 T = ΔH/ΔS로 계산합니다.</p><p>${trans.text} ${currentPosition}</p><h3>5. 판별 결과의 의미</h3><p>자발성은 반응이 진행되기 유리한 방향을 뜻하며 반응 속도를 의미하지 않습니다. 반응 속도는 활성화 에너지 등 다른 요인에 영향을 받습니다.</p><h3>6. 적용 조건</h3><p>일정한 온도와 압력에서 적용합니다. 이 프로그램은 ΔH와 ΔS가 온도에 따라 일정하다고 가정한 학습용 모델입니다.</p>`;
+
+  const targetMax = trans.kind === "positive" ? trans.value * 1.2 : t * 1.2;
+  const graphMax = Math.max(1000, Math.min(1e9, Math.ceil(Math.max(t * 1.2, Math.min(targetMax, 1e9)) / 100) * 100));
+  $("slider").max = graphMax;
+  $("slider").value = Math.min(t, graphMax);
+  $("probe").value = fmt(Math.min(t, graphMax),2);
+  ["slider","probe","apply"].forEach(id => $(id).disabled = false);
+  updateProbe(Math.min(t, graphMax));
+  if (trans.kind === "positive" && trans.value > graphMax) {
+    $("probeInfo").textContent += " (전환 온도는 그래프 표시 범위 밖입니다.)";
+  }
+  setMessage(t < 150 ? "입력 온도가 매우 낮습니다. 켈빈(K) 단위인지 확인하세요." : "분석이 완료되었습니다.");
+}
+function updateProbe(t) {
+  if (!state || !Number.isFinite(t) || t <= 0) return;
+  const g = state.dh - t * state.dsKJ;
+  if (!Number.isFinite(g)) { $("probeInfo").textContent = "이 온도에서는 계산 범위를 초과합니다."; return; }
+  const v = classify(g, Math.max(Math.abs(state.dh), Math.abs(t * state.dsKJ)));
+  state.probe = t;
+  $("probe").value = fmt(t,2);
+  $("probeInfo").textContent = `탐색 온도 ${fmt(t,2)} K에서 ΔG = ${fmt(g,3)} kJ/mol → ${classifyText(v)}${state.trans.kind === "positive" ? ` | 전환 온도: ${fmt(state.trans.value,2)} K` : " | 양의 전환 온도 없음"}`;
+  draw();
+}
+function draw() {
+  const canvas = $("chart"), ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  if (!state) { ctx.fillStyle="#6b7a90"; ctx.fillText("반응 분석 후 그래프가 표시됩니다.", w/2-100, h/2); return; }
+  const max = Number($("slider").max), dh = state.dh, ds = state.dsKJ;
+  const end = dh - max * ds;
+  const low = Math.min(0,dh,end), high = Math.max(0,dh,end), span = (high-low) || 1;
+  const ymin = low-span*.15, ymax = high+span*.15;
+  const L=68,R=22,U=22,D=44, X=t=>L+t/max*(w-L-R), Y=g=>U+(ymax-g)/(ymax-ymin)*(h-U-D);
+  ctx.font="12px Arial"; ctx.strokeStyle="#e6ecf4"; ctx.fillStyle="#6b7a90";
+  for(let i=0;i<=5;i++){const y=U+i*(h-U-D)/5, g=ymax-i*(ymax-ymin)/5;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(fmt(g,2),5,y+4);}
+  ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(w-R,Y(0));ctx.setLineDash([5,4]);ctx.strokeStyle="#0b1f3a";ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(X(0),Y(dh));ctx.lineTo(X(max),Y(end));ctx.strokeStyle="#0fa3a3";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#0b1f3a";ctx.fillText("온도 T (K)",w/2-25,h-8);ctx.save();ctx.translate(15,h/2);ctx.rotate(-Math.PI/2);ctx.fillText("ΔG (kJ/mol)",-45,0);ctx.restore();
+  const dot=(t,color)=>{const g=dh-t*ds;if(!Number.isFinite(g))return;ctx.beginPath();ctx.arc(X(t),Y(g),6,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
+  dot(state.t,"#1e6fd9"); dot(state.probe,"#f28c28");
+  if(state.trans.kind === "positive" && state.trans.value <= max){ctx.beginPath();ctx.arc(X(state.trans.value),Y(0),7,0,Math.PI*2);ctx.fillStyle="#ffd166";ctx.fill();ctx.fillStyle="#0b1f3a";ctx.fillText("전환 온도",Math.min(X(state.trans.value)+8,w-95),Y(0)-10);}
+}
+$("analyze").addEventListener("click", calculate);
+$("example").addEventListener("click", () => { const e=examples[exampleIndex]; $("dh").value=e[1];$("temp").value=e[2];$("ds").value=e[3];$("exampleName").textContent="불러온 예시: "+e[0]+" (설명용 가상 수치)";exampleIndex=(exampleIndex+1)%examples.length;calculate(); });
+$("reset").addEventListener("click", () => {
+  ["dh","temp","ds"].forEach(id=>$(id).value=""); $("exampleName").textContent="";setMessage("");state=null;
+  $("dg").textContent="ΔG = —";$("badge").textContent="분석 대기 중";$("detail").textContent="값을 입력하고 '반응 분석하기' 버튼을 누르세요.";
+  $("result").style.borderColor="#8a97a8";$("result").style.background="#eef2f7";$("badge").style.background="#8a97a8";
+  $("calc").textContent="반응 분석하기를 실행하면 계산 과정이 여기에 표시됩니다.";$("explain").textContent="반응 분석하기를 실행하면 과학적 설명이 여기에 표시됩니다.";
+  ["slider","probe","apply"].forEach(id=>$(id).disabled=true);$("probeInfo").textContent="먼저 반응 분석하기를 실행하세요.";draw();
+});
+$("slider").addEventListener("input", e=>{const t=Number(e.target.value);$("probe").value=fmt(t,2);updateProbe(t);});
+$("apply").addEventListener("click", () => {const t=Number($("probe").value);if(!Number.isFinite(t)||t<=0){$("probeInfo").textContent="탐색 온도는 0 K보다 큰 숫자로 입력하세요.";return;}const max=Number($("slider").max), clamped=Math.min(t,max);$("slider").value=clamped;updateProbe(clamped);});
+$("probe").addEventListener("keydown",e=>{if(e.key==="Enter")$("apply").click();});
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));document.querySelectorAll(".tabcontent").forEach(tab=>tab.classList.toggle("active",tab.id===button.dataset.tab));if(button.dataset.tab==="graph")draw();}));
+draw();
+</script>
+</body>
+</html>
